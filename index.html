@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ItapeJobs - Portal de Oportunidades</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        theme: {
+                            primary: '#006B35',
+                            accent: '#FFD700',
+                            dark: '#004225',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            transition: font-size 0.3s ease, background-color 0.3s ease, color 0.3s ease;
+            background-color: #f8fafc;
+        }
+
+        .high-contrast { background-color: #000 !important; color: #fff !important; }
+        .high-contrast * { background-color: #000 !important; color: #fff !important; border-color: #fff !important; }
+        .high-contrast .bg-theme-primary { background-color: #ffff00 !important; color: #000 !important; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.4s ease-out; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-job:hover { transform: translateY(-4px); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); }
+    </style>
+</head>
+<body class="text-slate-900 antialiased min-h-screen flex flex-col">
+
+    <!-- BARRA SUPERIOR -->
+    <div class="bg-slate-900 text-white py-2 px-6 flex justify-between items-center text-xs relative z-50">
+        <div class="flex items-center gap-4">
+            <button onclick="toggleHighContrast()" class="hover:text-theme-accent transition">
+                <i class="fas fa-adjust mr-1"></i> <span data-i18n="top_contrast">Alto Contraste</span>
+            </button>
+            <div class="flex gap-2">
+                <button onclick="changeFontSize(1)" class="w-6 h-6 border border-white/20 rounded flex items-center justify-center">A+</button>
+                <button onclick="changeFontSize(-1)" class="w-6 h-6 border border-white/20 rounded flex items-center justify-center">A-</button>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <i class="fas fa-globe text-slate-400"></i>
+            <select id="lang-selector" onchange="changeLanguage(this.value)" class="bg-slate-800 border-none outline-none rounded px-2 py-1 cursor-pointer text-white font-bold">
+                <option value="pt">Português (BR)</option>
+                <option value="en">English (US)</option>
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+                <option value="it">Italiano</option>
+                <option value="de">Deutsch</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- HEADER PRINCIPAL -->
+    <header id="main-header" class="bg-white border-b border-slate-200 sticky top-0 z-40 hidden">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex justify-between items-center">
+            <div class="flex items-center gap-2 cursor-pointer" onclick="switchTab('home')">
+                <div class="bg-theme-primary w-10 h-10 rounded-xl flex items-center justify-center text-white text-xl">
+                    <i class="fas fa-briefcase"></i>
+                </div>
+                <span class="text-2xl font-black tracking-tighter uppercase italic">Itape<span class="text-theme-primary">Jobs</span></span>
+            </div>
+
+            <nav class="hidden lg:flex items-center gap-1 font-bold text-sm text-slate-600">
+                <button onclick="switchTab('home')" class="nav-link px-4 py-2 rounded-lg hover:bg-slate-100 transition active-tab" data-i18n="nav_home">Início</button>
+                <button onclick="switchTab('vagas')" class="nav-link px-4 py-2 rounded-lg hover:bg-slate-100 transition" data-i18n="nav_jobs">Vagas</button>
+                <button onclick="switchTab('aprender')" class="nav-link px-4 py-2 rounded-lg hover:bg-slate-100 transition" data-i18n="nav_learn">Aprender</button>
+                <button onclick="switchTab('curriculo')" class="nav-link px-4 py-2 rounded-lg hover:bg-slate-100 transition" data-i18n="nav_resume">Currículo</button>
+                <button onclick="switchTab('historia')" class="nav-link px-4 py-2 rounded-lg hover:bg-slate-100 transition" data-i18n="nav_history">Nossa História</button>
+            </nav>
+
+            <div class="flex items-center gap-4">
+                <div class="relative">
+                    <button onclick="toggleNotif()" class="p-2 text-slate-400 hover:text-theme-primary relative">
+                        <i class="fas fa-bell text-xl"></i>
+                        <span id="notif-badge" class="absolute top-0 right-0 bg-red-600 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center border-2 border-white">1</span>
+                    </button>
+                    <div id="notif-popover" class="hidden absolute right-0 mt-4 w-72 bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden fade-in">
+                        <div class="p-4 bg-slate-50 border-b flex justify-between items-center">
+                            <span class="font-bold text-xs uppercase text-slate-500" data-i18n="notif_title">Notificações</span>
+                        </div>
+                        <div class="max-h-60 overflow-y-auto divide-y divide-slate-50" id="notif-list">
+                            <div class="p-4 text-xs hover:bg-slate-50" data-i18n="notif_welcome">Bem-vindo ao ItapeJobs! Complete seu perfil.</div>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="logout()" class="text-slate-400 hover:text-red-500 transition">
+                    <i class="fas fa-sign-out-alt text-xl"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- TELA DE LOGIN -->
+    <div id="auth-screen" class="flex-grow flex items-center justify-center p-4 relative overflow-hidden">
+        <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1497366216548-37526070297c?ixlib=rb-1.2.1&auto=format&fit=crop&w=1920&q=80')] bg-cover bg-center"></div>
+        <div class="absolute inset-0 bg-slate-900/70 backdrop-blur-sm"></div>
+
+        <div class="relative z-10 max-w-md w-full bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/20 overflow-hidden p-8">
+            <div class="text-center mb-8">
+                <div class="bg-theme-primary w-16 h-16 rounded-2xl mx-auto flex items-center justify-center text-white text-3xl mb-4 shadow-lg">
+                    <i class="fas fa-city"></i>
+                </div>
+                <h1 class="text-3xl font-black text-slate-800" data-i18n="login_title">ItapeJobs</h1>
+                <p class="text-slate-500 font-medium mt-1" data-i18n="login_subtitle">Conectando você ao futuro</p>
+            </div>
+
+            <form onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1" data-i18n="login_email">E-mail ou CPF</label>
+                    <input type="text" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-theme-primary outline-none transition" data-i18n-ph="login_email_ph" placeholder="Digite seus dados" required>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1" data-i18n="login_password">Senha</label>
+                    <input type="password" class="w-full px-4 py-3 bg-white/50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-theme-primary outline-none transition" placeholder="••••••••" required>
+                </div>
+                <button type="submit" id="main-login-btn" class="w-full bg-theme-primary text-white font-bold py-4 rounded-xl shadow-lg hover:bg-theme-dark transition-all transform active:scale-95 mt-2">
+                    <span data-i18n="login_btn">Entrar Agora</span>
+                </button>
+            </form>
+            
+            <div class="mt-8 flex items-center gap-4 text-slate-300">
+                <hr class="flex-grow border-slate-200">
+                <span class="text-[10px] font-bold uppercase text-slate-400" data-i18n="login_or">Ou entre com</span>
+                <hr class="flex-grow border-slate-200">
+            </div>
+
+            <div class="mt-6 grid grid-cols-3 gap-3">
+                <button type="button" onclick="handleSocialLogin('Google')" class="flex flex-col items-center justify-center py-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition shadow-sm bg-white group">
+                    <img src="https://www.google.com/favicon.ico" class="w-5 h-5 mb-1 group-hover:scale-110 transition duration-300">
+                    <span class="text-[10px] font-bold text-slate-600">Google</span>
+                </button>
+                <button type="button" onclick="handleSocialLogin('Facebook')" class="flex flex-col items-center justify-center py-3 bg-[#1877F2] border border-transparent rounded-xl hover:bg-[#166FE5] transition shadow-sm group">
+                    <i class="fab fa-facebook text-white text-xl mb-1 group-hover:scale-110 transition duration-300"></i>
+                    <span class="text-[10px] font-bold text-white">Facebook</span>
+                </button>
+                <button type="button" onclick="handleSocialLogin('Instagram')" class="flex flex-col items-center justify-center py-3 bg-gradient-to-tr from-[#f09433] via-[#e6683c] to-[#bc1888] border border-transparent rounded-xl hover:opacity-90 transition shadow-sm group">
+                    <i class="fab fa-instagram text-white text-xl mb-1 group-hover:scale-110 transition duration-300"></i>
+                    <span class="text-[10px] font-bold text-white">Instagram</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main id="app-content" class="hidden flex-grow">
+        
+        <!-- ABA: HOME -->
+        <section id="tab-home" class="tab-content active p-6 max-w-7xl mx-auto">
+            <div class="grid lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 space-y-8">
+                    <div class="bg-theme-primary rounded-[2rem] p-10 text-white relative overflow-hidden shadow-lg">
+                        <h2 class="text-4xl font-black mb-4" data-i18n="home_welcome">Olá, Candidato!</h2>
+                        <p class="text-green-100 max-w-md text-lg" data-i18n="home_subtitle">Temos novas vagas em nossa cidade hoje. Qual será o seu próximo desafio?</p>
+                        <button onclick="switchTab('vagas')" class="mt-8 bg-white text-theme-primary font-black py-3 px-8 rounded-2xl hover:bg-theme-accent hover:text-slate-900 transition shadow-md" data-i18n="home_btn">Ver Vagas Agora</button>
+                        <i class="fas fa-rocket absolute -bottom-4 -right-4 text-[12rem] opacity-10 rotate-12"></i>
+                    </div>
+
+                    <div>
+                        <h3 class="text-xl font-bold mb-6 flex items-center gap-2 text-slate-800">
+                            <i class="fas fa-fire text-orange-500"></i> <span data-i18n="home_highlights">Destaques da Semana</span>
+                        </h3>
+                        <div class="grid md:grid-cols-2 gap-4" id="featured-jobs">
+                            <!-- JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-8">
+                    <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm">
+                        <h4 class="font-bold text-slate-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-chart-line text-theme-primary"></i> <span data-i18n="home_progress">Seu Progresso</span>
+                        </h4>
+                        <div class="space-y-4">
+                            <div class="flex justify-between text-xs font-bold mb-1 text-slate-600">
+                                <span data-i18n="home_profile_comp">Perfil Completo</span>
+                                <span class="text-theme-primary">85%</span>
+                            </div>
+                            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                <div class="bg-theme-primary h-full rounded-full" style="width: 85%"></div>
+                            </div>
+                            <p class="text-[10px] text-slate-400" data-i18n="home_profile_hint">Complete seus dados para chegar a 100%.</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-indigo-600 rounded-3xl p-6 text-white shadow-md relative overflow-hidden">
+                        <h4 class="font-bold mb-2 relative z-10" data-i18n="home_standout">Quer se destacar?</h4>
+                        <p class="text-xs opacity-90 mb-4 relative z-10" data-i18n="home_course_hint">Faça cursos gratuitos e ganhe selos de verificação.</p>
+                        <button onclick="switchTab('aprender')" class="w-full bg-indigo-500 py-3 rounded-xl font-bold text-xs hover:bg-indigo-400 transition relative z-10" data-i18n="home_course_btn">Acessar Cursos</button>
+                        <i class="fas fa-graduation-cap absolute -bottom-4 -right-2 text-6xl opacity-20"></i>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ABA: VAGAS -->
+        <section id="tab-vagas" class="tab-content p-6 max-w-7xl mx-auto">
+            <div class="mb-10 flex flex-col md:flex-row gap-4">
+                <div class="flex-grow relative">
+                    <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-300"></i>
+                    <input type="text" id="job-search" data-i18n-ph="job_search_ph" placeholder="Busque por cargo, empresa ou palavra-chave..." class="w-full pl-12 pr-4 py-4 bg-white border border-slate-200 rounded-2xl outline-none focus:ring-2 focus:ring-theme-primary shadow-sm transition text-slate-700" oninput="filterJobs()">
+                </div>
+                <select id="job-cat" class="bg-white border border-slate-200 rounded-2xl px-6 py-4 font-bold text-slate-600 outline-none shadow-sm cursor-pointer" onchange="filterJobs()">
+                    <!-- Preenchido por JS -->
+                </select>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6" id="jobs-grid">
+                <!-- JS -->
+            </div>
+        </section>
+
+        <!-- ABA: APRENDER -->
+        <section id="tab-aprender" class="tab-content p-6 max-w-7xl mx-auto">
+            <div class="bg-slate-900 rounded-[3rem] p-12 text-white mb-12 text-center relative overflow-hidden shadow-xl">
+                <div class="relative z-10">
+                    <h2 class="text-4xl font-black mb-4" data-i18n="learn_title">Capacitação Gratuita</h2>
+                    <p class="text-slate-400 text-lg max-w-2xl mx-auto" data-i18n="learn_subtitle">Aumente suas chances no mercado local com nossos cursos.</p>
+                </div>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8" id="courses-grid">
+                <!-- JS -->
+            </div>
+        </section>
+
+        <!-- ABA: CURRÍCULO (Fixo em Português) -->
+        <section id="tab-curriculo" class="tab-content p-6 max-w-5xl mx-auto">
+            <div class="bg-white rounded-[2.5rem] shadow-sm border border-slate-200 p-10">
+                <div class="mb-10 border-b pb-8 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+                    <div>
+                        <h2 class="text-3xl font-black text-slate-800">Seu Perfil Profissional</h2>
+                        <p class="text-slate-500 mt-2">Complete seu currículo para se destacar nas vagas de Itapetininga e região.</p>
+                    </div>
+                    <div class="hidden sm:block">
+                        <div class="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center border-4 border-white shadow-lg overflow-hidden relative group cursor-pointer">
+                            <i class="fas fa-user text-3xl text-slate-300"></i>
+                            <div class="absolute inset-0 bg-black/50 hidden group-hover:flex items-center justify-center transition">
+                                <i class="fas fa-camera text-white"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <form onsubmit="saveResume(event)" class="space-y-8">
+                    
+                    <!-- Dados Pessoais -->
+                    <div>
+                        <h4 class="text-xs font-black uppercase text-theme-primary tracking-widest mb-4 flex items-center gap-2">
+                            <i class="fas fa-id-card"></i> Dados Pessoais
+                        </h4>
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-2">Nome Completo</label>
+                                <input type="text" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-theme-primary transition" placeholder="Ex: João da Silva" required>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-2">Profissão / Cargo Desejado</label>
+                                <input type="text" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-theme-primary transition" placeholder="Ex: Auxiliar Administrativo" required>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-2">E-mail</label>
+                                <input type="email" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-theme-primary transition" placeholder="joao@email.com" required>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-2">Telefone / WhatsApp</label>
+                                <input type="tel" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-theme-primary transition" placeholder="(15) 99999-9999" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Resumo Profissional -->
+                    <div>
+                        <h4 class="text-xs font-black uppercase text-theme-primary tracking-widest mb-4 flex items-center gap-2">
+                            <i class="fas fa-file-alt"></i> Resumo Profissional
+                        </h4>
+                        <textarea rows="4" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-theme-primary transition resize-none" placeholder="Fale um pouco sobre suas habilidades, experiências e objetivos profissionais..."></textarea>
+                    </div>
+
+                    <!-- Experiência e Formação -->
+                    <div class="grid md:grid-cols-2 gap-8">
+                        <div>
+                            <h4 class="text-xs font-black uppercase text-theme-primary tracking-widest mb-4 flex items-center gap-2">
+                                <i class="fas fa-briefcase"></i> Última Experiência
+                            </h4>
+                            <div class="space-y-4">
+                                <input type="text" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-theme-primary transition" placeholder="Nome da Empresa">
+                                <input type="text" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-theme-primary transition" placeholder="Seu Cargo">
+                                <div class="flex gap-4">
+                                    <input type="text" class="w-1/2 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-theme-primary transition" placeholder="Ano Início">
+                                    <input type="text" class="w-1/2 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-theme-primary transition" placeholder="Ano Fim (ou Atual)">
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-black uppercase text-theme-primary tracking-widest mb-4 flex items-center gap-2">
+                                <i class="fas fa-graduation-cap"></i> Formação Acadêmica
+                            </h4>
+                            <div class="space-y-4">
+                                <input type="text" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-theme-primary transition" placeholder="Instituição de Ensino">
+                                <input type="text" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-theme-primary transition" placeholder="Nome do Curso">
+                                <select class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-theme-primary transition cursor-pointer text-slate-600">
+                                    <option value="">Status do Curso...</option>
+                                    <option value="completo">Concluído</option>
+                                    <option value="cursando">Cursando</option>
+                                    <option value="incompleto">Incompleto</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Upload Rápido de PDF -->
+                    <div class="bg-indigo-50 p-6 rounded-2xl border border-indigo-100 flex flex-col sm:flex-row items-center justify-between gap-6 mt-4">
+                        <div>
+                            <h4 class="font-bold text-indigo-900 mb-1">Prefere enviar seu currículo pronto?</h4>
+                            <p class="text-sm text-indigo-700">Anexe um arquivo PDF para as empresas baixarem diretamente.</p>
+                        </div>
+                        <button type="button" onclick="document.getElementById('file-pdf').click()" class="shrink-0 bg-white text-indigo-600 font-bold px-6 py-3 rounded-xl border border-indigo-200 hover:bg-indigo-600 hover:text-white transition shadow-sm flex items-center gap-2">
+                            <i class="fas fa-upload"></i> Anexar PDF
+                        </button>
+                        <input type="file" id="file-pdf" class="hidden" accept=".pdf" onchange="handleFileUpload()">
+                    </div>
+
+                    <div class="pt-6 flex justify-end">
+                        <button type="submit" class="bg-theme-primary text-white font-bold py-4 px-12 rounded-2xl shadow-lg hover:bg-theme-dark transition-all transform active:scale-95 flex items-center gap-2">
+                            <i class="fas fa-save"></i> Salvar Perfil
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- ABA: HISTÓRIA (Fixo em Português - História de Itapetininga) -->
+        <section id="tab-historia" class="tab-content p-6 max-w-5xl mx-auto space-y-12">
+            <!-- Header History -->
+            <div class="text-center max-w-3xl mx-auto mb-16 mt-8">
+                <span class="text-xs font-black uppercase text-theme-primary tracking-widest mb-4 block">
+                    <i class="fas fa-landmark mr-2"></i> Nossa Origem
+                </span>
+                <h2 class="text-4xl md:text-5xl font-black text-slate-800 mb-6">A História de Itapetininga</h2>
+                <div class="w-24 h-1 bg-theme-accent mx-auto rounded-full mb-6"></div>
+                <p class="text-slate-600 text-lg">De rota de tropeiros a um dos maiores polos agropecuários e educacionais do Estado de São Paulo.</p>
+            </div>
+
+            <!-- Content Blocks -->
+            <div class="grid md:grid-cols-2 gap-12 items-center">
+                <div class="space-y-6">
+                    <div class="bg-white p-8 rounded-3xl shadow-sm border border-slate-100 relative overflow-hidden group hover:border-theme-primary transition">
+                        <div class="absolute -right-4 -top-4 text-theme-primary/5 text-8xl group-hover:scale-110 transition duration-500"><i class="fas fa-horse-head"></i></div>
+                        <h3 class="text-2xl font-bold text-slate-800 mb-3 relative z-10">Fundação e Tropeirismo</h3>
+                        <p class="text-slate-600 leading-relaxed relative z-10">
+                            Fundada oficialmente em <b>5 de novembro de 1770</b> por Domingos José Vieira, Itapetininga nasceu como um importante ponto de descanso e comércio na famosa <b>Rota dos Tropeiros</b>. Os tropeiros, que viajavam do Sul do país até Sorocaba, encontravam aqui pastos ricos e um local seguro, impulsionando o desenvolvimento da vila.
+                        </p>
+                    </div>
+                    
+                    <div class="bg-white p-8 rounded-3xl shadow-sm border border-slate-100 relative overflow-hidden group hover:border-theme-primary transition">
+                        <div class="absolute -right-4 -top-4 text-theme-primary/5 text-8xl group-hover:scale-110 transition duration-500"><i class="fas fa-book-reader"></i></div>
+                        <h3 class="text-2xl font-bold text-slate-800 mb-3 relative z-10">A "Terra das Escolas"</h3>
+                        <p class="text-slate-600 leading-relaxed relative z-10">
+                            No início do século XX, a cidade ganhou o carinhoso apelido de <b>"Terra das Escolas"</b>. A instalação da Escola Normal Peixoto Gomide (em 1894) transformou o município em um polo de excelência em educação, atraindo estudantes de diversas regiões e formando gerações de professores por todo o estado.
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="bg-slate-200 h-full min-h-[450px] rounded-[3rem] overflow-hidden relative shadow-2xl group">
+                    <img src="https://images.unsplash.com/photo-1595841696677-6489ff3f8cd1?ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80" alt="Agricultura Itapetininga" class="w-full h-full object-cover transition duration-700 group-hover:scale-105">
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/40 to-transparent flex flex-col justify-end p-10">
+                        <span class="bg-theme-accent text-slate-900 text-[10px] font-black uppercase px-3 py-1 rounded-full w-max mb-3">Atualidade</span>
+                        <h3 class="text-white text-3xl font-bold mb-2">Polo do Agronegócio</h3>
+                        <p class="text-slate-200 text-sm leading-relaxed">Hoje, Itapetininga destaca-se pela força de sua agricultura (como o cultivo de grama, milho e feijão), pecuária e expansão industrial e de serviços, unindo tradição com oportunidades reais de emprego.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Curiosidades -->
+            <div class="bg-slate-900 rounded-[3rem] p-12 mt-12 text-white relative overflow-hidden">
+                <i class="fas fa-map-marked-alt absolute -bottom-10 -right-10 text-9xl text-white/5 rotate-12"></i>
+                <h3 class="text-2xl font-black mb-10 text-center text-theme-accent relative z-10">Curiosidades da Cidade</h3>
+                <div class="grid md:grid-cols-3 gap-6 relative z-10">
+                    <div class="bg-white/5 p-8 rounded-3xl backdrop-blur-sm border border-white/10 hover:bg-white/10 transition">
+                        <div class="bg-white/10 w-12 h-12 rounded-xl flex items-center justify-center text-theme-accent mb-6 text-xl">
+                            <i class="fas fa-ruler-combined"></i>
+                        </div>
+                        <h4 class="font-bold text-lg mb-2">3º Maior Município</h4>
+                        <p class="text-sm text-slate-300">Em extensão territorial, Itapetininga é o 3º maior município do Estado de São Paulo.</p>
+                    </div>
+                    
+                    <div class="bg-white/5 p-8 rounded-3xl backdrop-blur-sm border border-white/10 hover:bg-white/10 transition">
+                        <div class="bg-white/10 w-12 h-12 rounded-xl flex items-center justify-center text-theme-accent mb-6 text-xl">
+                            <i class="fas fa-leaf"></i>
+                        </div>
+                        <h4 class="font-bold text-lg mb-2">Origem do Nome</h4>
+                        <p class="text-sm text-slate-300">De origem tupi, "Itapetininga" significa algo próximo a "laje de pedra seca" ou "caminho das pedras secas".</p>
+                    </div>
+                    
+                    <div class="bg-white/5 p-8 rounded-3xl backdrop-blur-sm border border-white/10 hover:bg-white/10 transition">
+                        <div class="bg-white/10 w-12 h-12 rounded-xl flex items-center justify-center text-theme-accent mb-6 text-xl">
+                            <i class="fas fa-industry"></i>
+                        </div>
+                        <h4 class="font-bold text-lg mb-2">Desenvolvimento</h4>
+                        <p class="text-sm text-slate-300">Além da força no campo, a cidade atrai cada vez mais indústrias e comércios, gerando as vagas que você vê no nosso portal.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-10 right-10 hidden bg-slate-900 text-white px-8 py-4 rounded-2xl shadow-2xl z-50 fade-in flex items-center gap-3">
+        <i class="fas fa-info-circle text-theme-accent"></i>
+        <span id="toast-msg">Mensagem</span>
+    </div>
+
+    <script>
+        // --- DICIONÁRIO COMPLETO DE TRADUÇÕES (Não afeta Currículo e História) ---
+        const i18n = {
+            pt: {
+                top_contrast: "Alto Contraste", nav_home: "Início", nav_jobs: "Vagas", nav_learn: "Aprender", nav_resume: "Currículo", nav_history: "Nossa História",
+                login_title: "ItapeJobs", login_subtitle: "Conectando você ao futuro", login_email: "E-mail ou CPF", login_password: "Senha", login_btn: "Entrar Agora", login_or: "Ou entre com", login_email_ph: "Digite seus dados",
+                home_welcome: "Olá, Candidato!", home_subtitle: "Temos novas vagas em nossa cidade hoje. Qual será o seu próximo desafio?", home_btn: "Ver Vagas Agora",
+                home_highlights: "Destaques da Semana", home_progress: "Seu Progresso", home_profile_comp: "Perfil Completo", home_profile_hint: "Complete seus dados para chegar a 100%.",
+                home_standout: "Quer se destacar?", home_course_hint: "Faça cursos gratuitos e ganhe selos de verificação.", home_course_btn: "Acessar Cursos",
+                job_search_ph: "Busque por cargo ou empresa...", 
+                cat_all: "Todas as Áreas", cat_adm: "Administración", cat_ind: "Indústria", cat_srv: "Serviços", cat_agro: "Agronegócio", cat_sales: "Vendas", cat_tech: "Tecnologia", cat_maint: "Manutenção",
+                card_active: "Ativo", card_replies: "Responde em ~", card_days: " dias", card_apply: "Candidatar-se", card_cancel: "Cancelar",
+                learn_title: "Capacitação Gratuita", learn_subtitle: "Aumente suas chances no mercado local com nossos cursos.", learn_btn: "Começar Aula",
+                c1_title: "Informática", c1_desc: "Domine Word e Excel.", c2_title: "Mecânica Agrícola", c2_desc: "Noções de maquinário.", c3_title: "Atendimento", c3_desc: "Comunicação e vendas.", c4_title: "Marketing Digital", c4_desc: "Divulgação online.", c5_title: "Finanças", c5_desc: "Controle de caixa.", c6_title: "Inglês Básico", c6_desc: "Termos essenciais.",
+                notif_title: "Notificações", notif_welcome: "Bem-vindo! Complete seu perfil.",
+                toast_lang: "Idioma alterado para Português", toast_login: "Entrando...", toast_logged: "Logado com sucesso!", toast_applied: "Candidatura enviada!", toast_canceled: "Candidatura cancelada.", toast_saved: "Perfil salvo!", toast_file: "Arquivo anexado!"
+            },
+            en: {
+                top_contrast: "High Contrast", nav_home: "Home", nav_jobs: "Jobs", nav_learn: "Learn", nav_resume: "Resume", nav_history: "Our History",
+                login_title: "ItapeJobs", login_subtitle: "Connecting you to the future", login_email: "Email or ID", login_password: "Password", login_btn: "Login Now", login_or: "Or login with", login_email_ph: "Enter your data",
+                home_welcome: "Hello, Candidate!", home_subtitle: "We have new jobs in our city today. What's your next challenge?", home_btn: "View Jobs Now",
+                home_highlights: "Weekly Highlights", home_progress: "Your Progress", home_profile_comp: "Profile Completed", home_profile_hint: "Complete your data to reach 100%.",
+                home_standout: "Want to stand out?", home_course_hint: "Take free courses and earn verification badges.", home_course_btn: "Access Courses",
+                job_search_ph: "Search by job or company...", 
+                cat_all: "All Areas", cat_adm: "Administration", cat_ind: "Industry", cat_srv: "Services", cat_agro: "Agribusiness", cat_sales: "Sales", cat_tech: "Technology", cat_maint: "Maintenance",
+                card_active: "Active", card_replies: "Replies in ~", card_days: " days", card_apply: "Apply Now", card_cancel: "Cancel",
+                learn_title: "Free Training", learn_subtitle: "Increase your chances in the local market with our courses.", learn_btn: "Start Class",
+                c1_title: "Office IT", c1_desc: "Master Word & Excel.", c2_title: "Agri Mechanics", c2_desc: "Machinery basics.", c3_title: "Customer Service", c3_desc: "Communication & sales.", c4_title: "Digital Marketing", c4_desc: "Online promotion.", c5_title: "Finances", c5_desc: "Cash flow control.", c6_title: "Basic English", c6_desc: "Essential terms.",
+                notif_title: "Notifications", notif_welcome: "Welcome! Complete your profile.",
+                toast_lang: "Language changed to English", toast_login: "Logging in...", toast_logged: "Logged in successfully!", toast_applied: "Application sent!", toast_canceled: "Application canceled.", toast_saved: "Profile saved!", toast_file: "File attached!"
+            },
+            es: {
+                top_contrast: "Alto Contraste", nav_home: "Inicio", nav_jobs: "Empleos", nav_learn: "Aprender", nav_resume: "Currículum", nav_history: "Nuestra Historia",
+                login_title: "ItapeJobs", login_subtitle: "Conectándote al futuro", login_email: "Correo o DNI", login_password: "Contraseña", login_btn: "Entrar Ahora", login_or: "O entra con", login_email_ph: "Introduce tus datos",
+                home_welcome: "¡Hola, Candidato!", home_subtitle: "Tenemos nuevos empleos en la ciudad hoy. ¿Cuál es tu próximo desafío?", home_btn: "Ver Empleos",
+                home_highlights: "Destacados de la Semana", home_progress: "Tu Progreso", home_profile_comp: "Perfil Completo", home_profile_hint: "Completa tus datos al 100%.",
+                home_standout: "¿Quieres destacar?", home_course_hint: "Toma cursos gratis y gana insignias.", home_course_btn: "Acceder Cursos",
+                job_search_ph: "Busca por cargo o empresa...",
+                cat_all: "Todas las Áreas", cat_adm: "Administración", cat_ind: "Industria", cat_srv: "Servicios", cat_agro: "Agronegocios", cat_sales: "Ventas", cat_tech: "Tecnologia", cat_maint: "Mantenimiento",
+                card_active: "Activo", card_replies: "Responde en ~", card_days: " días", card_apply: "Postularse", card_cancel: "Cancelar",
+                learn_title: "Capacitación Gratuita", learn_subtitle: "Aumenta tus oportunidades con nuestros cursos.", learn_btn: "Empezar Clase",
+                c1_title: "Informática", c1_desc: "Domina Word y Excel.", c2_title: "Mecánica Agrícola", c2_desc: "Nociones de maquinaria.", c3_title: "Atención", c3_desc: "Comunicación y ventas.", c4_title: "Marketing Digital", c4_desc: "Promoción online.", c5_title: "Finanzas", c5_desc: "Control de caja.", c6_title: "Inglés Básico", c6_desc: "Términos esenciales.",
+                notif_title: "Notificaciones", notif_welcome: "¡Bienvenido! Completa tu perfil.",
+                toast_lang: "Idioma cambiado a Español", toast_login: "Entrando...", toast_logged: "¡Sesión iniciada!", toast_applied: "¡Postulación enviada!", toast_canceled: "Postulación cancelada.", toast_saved: "¡Perfil guardado!", toast_file: "¡Archivo adjuntado!"
+            },
+            fr: {
+                top_contrast: "Contraste Élevé", nav_home: "Accueil", nav_jobs: "Emplois", nav_learn: "Apprendre", nav_resume: "CV", nav_history: "Notre Histoire",
+                login_title: "ItapeJobs", login_subtitle: "Vous connecter à l'avenir", login_email: "E-mail ou ID", login_password: "Mot de passe", login_btn: "Se Connecter", login_or: "Ou avec", login_email_ph: "Entrez vos données",
+                home_welcome: "Bonjour!", home_subtitle: "Nous avons de nouveaux emplois aujourd'hui. Quel est votre défi?", home_btn: "Voir les Emplois",
+                home_highlights: "En Vedette", home_progress: "Votre Progrès", home_profile_comp: "Profil Complet", home_profile_hint: "Complétez vos données.",
+                home_standout: "Se démarquer?", home_course_hint: "Suivez des cours gratuits.", home_course_btn: "Accéder aux Cours",
+                job_search_ph: "Rechercher un emploi...",
+                cat_all: "Tous", cat_adm: "Administration", cat_ind: "Industrie", cat_srv: "Services", cat_agro: "Agroalimentaire", cat_sales: "Ventes", cat_tech: "Technologie", cat_maint: "Entretien",
+                card_active: "Actif", card_replies: "Répond en ~", card_days: " jours", card_apply: "Postuler", card_cancel: "Annuler",
+                learn_title: "Formation Gratuite", learn_subtitle: "Augmentez vos chances.", learn_btn: "Commencer",
+                c1_title: "Informatique", c1_desc: "Word & Excel.", c2_title: "Mécanique", c2_desc: "Machines agricoles.", c3_title: "Service Client", c3_desc: "Communication.", c4_title: "Marketing", c4_desc: "Promotion web.", c5_title: "Finances", c5_desc: "Contrôle de caisse.", c6_title: "Anglais", c6_desc: "Termes de base.",
+                notif_title: "Notifications", notif_welcome: "Bienvenue! Complétez le profil.",
+                toast_lang: "Langue: Français", toast_login: "Connexion...", toast_logged: "Connecté!", toast_applied: "Candidature envoyée!", toast_canceled: "Annulée.", toast_saved: "Sauvegardé!", toast_file: "Fichier joint!"
+            },
+            it: {
+                top_contrast: "Alto Contrasto", nav_home: "Home", nav_jobs: "Lavori", nav_learn: "Imparare", nav_resume: "Curriculum", nav_history: "Storia",
+                login_title: "ItapeJobs", login_subtitle: "Connettendoti al futuro", login_email: "Email o ID", login_password: "Password", login_btn: "Accedi", login_or: "O accedi con", login_email_ph: "Inserisci i dati",
+                home_welcome: "Ciao!", home_subtitle: "Nuovi lavori in città oggi. Qual è il prossimo passo?", home_btn: "Vedi Lavori",
+                home_highlights: "In Evidenza", home_progress: "Tuo Progresso", home_profile_comp: "Profilo Completo", home_profile_hint: "Completa i tuoi dati.",
+                home_standout: "Vuoi distinguerti?", home_course_hint: "Segui corsi gratuiti.", home_course_btn: "Corsi",
+                job_search_ph: "Cerca lavoro o azienda...",
+                cat_all: "Tutte le Aree", cat_adm: "Amministrazione", cat_ind: "Industria", cat_srv: "Servizi", cat_agro: "Agricoltura", cat_sales: "Vendite", cat_tech: "Tecnologia", cat_maint: "Manutenzione",
+                card_active: "Attivo", card_replies: "Risponde in ~", card_days: " giorni", card_apply: "Candidati", card_cancel: "Annulla",
+                learn_title: "Formazione Gratuita", learn_subtitle: "Aumenta le tue possibilità.", learn_btn: "Inizia",
+                c1_title: "Informatica", c1_desc: "Word ed Excel.", c2_title: "Meccanica", c2_desc: "Macchinari base.", c3_title: "Servizio", c3_desc: "Comunicazione.", c4_title: "Marketing", c4_desc: "Promozione online.", c5_title: "Finanza", c5_desc: "Controllo cassa.", c6_title: "Inglese", c6_desc: "Termini essenziali.",
+                notif_title: "Notifiche", notif_welcome: "Benvenuto! Completa il profilo.",
+                toast_lang: "Lingua: Italiano", toast_login: "Accesso...", toast_logged: "Accesso effettuato!", toast_applied: "Candidatura inviata!", toast_canceled: "Annullata.", toast_saved: "Salvato!", toast_file: "File allegato!"
+            },
+            de: {
+                top_contrast: "Hoher Kontrast", nav_home: "Start", nav_jobs: "Jobs", nav_learn: "Lernen", nav_resume: "Lebenslauf", nav_history: "Geschichte",
+                login_title: "ItapeJobs", login_subtitle: "Verbindung zur Zukunft", login_email: "E-Mail oder ID", login_password: "Passwort", login_btn: "Einloggen", login_or: "Oder mit", login_email_ph: "Daten eingeben",
+                home_welcome: "Hallo!", home_subtitle: "Heute gibt es neue Jobs in unserer Stadt.", home_btn: "Jobs Ansehen",
+                home_highlights: "Highlights", home_progress: "Dein Fortschritt", home_profile_comp: "Profil Komplett", home_profile_hint: "Daten vervollständigen.",
+                home_standout: "Auffallen?", home_course_hint: "Mache kostenlose Kurse.", home_course_btn: "Kurse ansehen",
+                job_search_ph: "Job suchen...",
+                cat_all: "Alle", cat_adm: "Verwaltung", cat_ind: "Industrie", cat_srv: "Dienstleistung", cat_agro: "Agrar", cat_sales: "Vertrieb", cat_tech: "Technik", cat_maint: "Wartung",
+                card_active: "Aktiv", card_replies: "Antwort in ~", card_days: " Tagen", card_apply: "Bewerben", card_cancel: "Abbrechen",
+                learn_title: "Kostenloses Training", learn_subtitle: "Erhöhe deine Chancen.", learn_btn: "Starten",
+                c1_title: "IT-Büro", c1_desc: "Word & Excel.", c2_title: "Agrartechnik", c2_desc: "Maschinen.", c3_title: "Kundenservice", c3_desc: "Kommunikation.", c4_title: "Marketing", c4_desc: "Online-Werbung.", c5_title: "Finanzen", c5_desc: "Geldfluss.", c6_title: "Englisch", c6_desc: "Grundbegriffe.",
+                notif_title: "Benachrichtigungen", notif_welcome: "Willkommen!",
+                toast_lang: "Sprache: Deutsch", toast_login: "Login...", toast_logged: "Eingeloggt!", toast_applied: "Bewerbung gesendet!", toast_canceled: "Abgebrochen.", toast_saved: "Gespeichert!", toast_file: "Datei angehängt!"
+            }
+        };
+
+        // --- DADOS DINÂMICOS MULTILÍNGUES ---
+        let currentLang = 'pt';
+        let appliedJobs = new Set();
+
+        const jobCategories = ['cat_all', 'cat_adm', 'cat_ind', 'cat_srv', 'cat_agro', 'cat_sales', 'cat_tech', 'cat_maint'];
+
+        const rawJobs = [
+            { id: 1, titleKey: {pt:"Auxiliar Almoxarifado", en:"Stock Clerk", es:"Auxiliar Almacén", fr:"Magasinier", it:"Magazziniere", de:"Lagerhelfer"}, empresa: "Indústria Metal", cat: "cat_ind", local: "Distrito", sal: "$ 1.950", dias: 3, dest: true },
+            { id: 2, titleKey: {pt:"Tratorista", en:"Tractor Driver", es:"Tractorista", fr:"Tractoriste", it:"Trattorista", de:"Traktorfahrer"}, empresa: "Fazenda Bonsucesso", cat: "cat_agro", local: "Gramadinho", sal: "$ 2.800", dias: 5, dest: true },
+            { id: 3, titleKey: {pt:"Vendedor", en:"Salesperson", es:"Vendedor", fr:"Vendeur", it:"Venditore", de:"Verkäufer"}, empresa: "Comércio Central", cat: "cat_sales", local: "Centro", sal: "$ 1.600 + Com.", dias: 2, dest: false },
+            { id: 4, titleKey: {pt:"Técnico em Redes", en:"Network Tech", es:"Técnico Redes", fr:"Tech Réseau", it:"Tecnico Reti", de:"Netzwerktechniker"}, empresa: "NetItape", cat: "cat_tech", local: "Vila Rio", sal: "$ 2.400", dias: 4, dest: false },
+            { id: 5, titleKey: {pt:"Mecânico", en:"Mechanic", es:"Mecánico", fr:"Mécanicien", it:"Meccanico", de:"Mechaniker"}, empresa: "Oficina Master", cat: "cat_maint", local: "Vila Barth", sal: "$ 2.500", dias: 3, dest: false },
+            { id: 6, titleKey: {pt:"Analista", en:"Analyst", es:"Analista", fr:"Analyste", it:"Analista", de:"Analyst"}, empresa: "Escritório ADM", cat: "cat_adm", local: "Centro", sal: "$ 3.200", dias: 7, dest: true },
+        ];
+
+        const courses = [
+            { id: 1, icon: 'fa-laptop-code', color: 'blue', tKey: 'c1_title', dKey: 'c1_desc' },
+            { id: 2, icon: 'fa-tractor', color: 'green', tKey: 'c2_title', dKey: 'c2_desc' },
+            { id: 3, icon: 'fa-user-tie', color: 'purple', tKey: 'c3_title', dKey: 'c3_desc' },
+            { id: 4, icon: 'fa-bullhorn', color: 'pink', tKey: 'c4_title', dKey: 'c4_desc' },
+            { id: 5, icon: 'fa-coins', color: 'yellow', tKey: 'c5_title', dKey: 'c5_desc' },
+            { id: 6, icon: 'fa-language', color: 'red', tKey: 'c6_title', dKey: 'c6_desc' }
+        ];
+
+        // --- SISTEMA CORE DE TRADUÇÃO ---
+        function changeLanguage(langCode) {
+            currentLang = langCode;
+            const dict = i18n[langCode];
+            
+            // 1. Textos normais
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if(dict[key]) el.innerHTML = dict[key];
+            });
+
+            // 2. Placeholders
+            document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+                const key = el.getAttribute('data-i18n-ph');
+                if(dict[key]) el.placeholder = dict[key];
+            });
+
+            // 3. Atualizar Select de Categorias
+            const catSelect = document.getElementById('job-cat');
+            const currentCatVal = catSelect.value || 'cat_all';
+            catSelect.innerHTML = jobCategories.map(catKey => 
+                `<option value="${catKey}" ${currentCatVal === catKey ? 'selected' : ''}>${dict[catKey]}</option>`
+            ).join('');
+
+            // 4. Re-renderizar conteúdos dinâmicos
+            renderCourses();
+            renderJobs(); 
+            renderFeatured();
+
+            showToast(dict['toast_lang']);
+        }
+
+        function getDict() { return i18n[currentLang]; }
+
+        // --- RENDERIZAÇÃO DE INTERFACE DINÂMICA ---
+        function renderCourses() {
+            const grid = document.getElementById('courses-grid');
+            const dict = getDict();
+            grid.innerHTML = courses.map(c => `
+                <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm flex flex-col hover:-translate-y-1 transition duration-300">
+                    <div class="bg-${c.color}-100 w-12 h-12 rounded-xl flex items-center justify-center text-${c.color}-600 mb-6">
+                        <i class="fas ${c.icon} text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2 text-slate-800">${dict[c.tKey]}</h3>
+                    <p class="text-sm text-slate-500 flex-grow mb-6">${dict[c.dKey]}</p>
+                    <button class="w-full bg-slate-50 text-slate-800 font-bold py-3 rounded-xl hover:bg-theme-primary hover:text-white transition">${dict['learn_btn']}</button>
+                </div>
+            `).join('');
+        }
+
+        function renderFeatured() {
+            const container = document.getElementById('featured-jobs');
+            const dict = getDict();
+            const featured = rawJobs.filter(j => j.dest);
+            
+            container.innerHTML = featured.map(j => `
+                <div class="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex flex-col hover:border-theme-primary transition cursor-pointer" onclick="switchTab('vagas')">
+                    <span class="text-[10px] font-black uppercase text-theme-primary mb-2">${dict[j.cat]}</span>
+                    <h4 class="font-bold text-slate-800">${j.titleKey[currentLang]}</h4>
+                    <p class="text-xs text-slate-400 mt-1 mb-4">${j.empresa}</p>
+                    <div class="mt-auto flex justify-between items-center text-xs font-bold text-slate-500">
+                        <span>${j.sal}</span>
+                        <i class="fas fa-arrow-right text-slate-200"></i>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterJobs() {
+            renderJobs();
+        }
+
+        function renderJobs() {
+            const grid = document.getElementById('jobs-grid');
+            const dict = getDict();
+            
+            const query = document.getElementById('job-search').value.toLowerCase();
+            const catFilter = document.getElementById('job-cat').value;
+
+            const filtered = rawJobs.filter(j => {
+                const titleStr = j.titleKey[currentLang].toLowerCase();
+                const matchSearch = titleStr.includes(query) || j.empresa.toLowerCase().includes(query);
+                const matchCat = catFilter === "cat_all" || j.cat === catFilter;
+                return matchSearch && matchCat;
+            });
+
+            grid.innerHTML = filtered.map(j => {
+                const isApplied = appliedJobs.has(j.id);
+                const btnClass = isApplied ? "bg-red-500 text-white" : "bg-slate-50 text-slate-800 hover:bg-theme-primary hover:text-white";
+                const btnText = isApplied ? `<i class="fas fa-times mr-2"></i> ${dict['card_cancel']}` : dict['card_apply'];
+
+                return `
+                <div class="card-job bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm transition flex flex-col">
+                    <div class="flex justify-between items-start mb-6">
+                        <div class="bg-slate-50 w-12 h-12 rounded-2xl flex items-center justify-center text-theme-primary">
+                            <i class="fas fa-building"></i>
+                        </div>
+                        <span class="bg-green-50 text-theme-primary text-[10px] font-black px-3 py-1 rounded-full uppercase">${dict['card_active']}</span>
+                    </div>
+                    
+                    <h3 class="text-xl font-bold text-slate-800 mb-1">${j.titleKey[currentLang]}</h3>
+                    <p class="text-sm font-semibold text-slate-400 mb-6">${j.empresa}</p>
+                    
+                    <div class="space-y-3 mb-8 text-xs text-slate-500 font-medium">
+                        <div class="flex items-center gap-3"><i class="fas fa-briefcase w-4"></i> ${dict[j.cat]}</div>
+                        <div class="flex items-center gap-3"><i class="fas fa-map-marker-alt w-4"></i> ${j.local}</div>
+                        <div class="flex items-center gap-3"><i class="fas fa-wallet w-4"></i> ${j.sal}</div>
+                        <div class="flex items-center gap-3"><i class="far fa-clock w-4"></i> ${dict['card_replies']} ${j.dias}${dict['card_days']}</div>
+                    </div>
+
+                    <button onclick="toggleApply(${j.id})" class="w-full py-4 font-bold rounded-2xl transition duration-300 ${btnClass}">
+                        ${btnText}
+                    </button>
+                </div>
+            `}).join('');
+        }
+
+        function toggleApply(id) {
+            const dict = getDict();
+            if (appliedJobs.has(id)) {
+                appliedJobs.delete(id);
+                showToast(dict['toast_canceled']);
+            } else {
+                appliedJobs.add(id);
+                showToast(dict['toast_applied']);
+            }
+            renderJobs();
+        }
+
+        // --- FUNÇÕES GERAIS ---
+        function handleLogin(e) {
+            if(e) e.preventDefault();
+            const btn = document.getElementById('main-login-btn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> ' + getDict()['toast_login'];
+            
+            setTimeout(() => {
+                document.getElementById('auth-screen').classList.add('hidden');
+                document.getElementById('main-header').classList.remove('hidden');
+                document.getElementById('app-content').classList.remove('hidden');
+                btn.innerHTML = originalText;
+                showToast(getDict()['toast_logged']);
+            }, 1000);
+        }
+
+        function handleSocialLogin(provider) {
+            showToast(`${getDict()['toast_login']} ${provider}...`);
+            setTimeout(() => { handleLogin(); }, 1200);
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+            
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('bg-slate-100', 'text-theme-primary');
+            });
+            if(event && event.currentTarget.classList.contains('nav-link')) {
+                event.currentTarget.classList.add('bg-slate-100', 'text-theme-primary');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function handleFileUpload() {
+            const file = document.getElementById('file-pdf').files[0];
+            if(file) showToast(getDict()['toast_file'] + " " + file.name);
+        }
+
+        function saveResume(e) {
+            e.preventDefault();
+            showToast(getDict()['toast_saved']);
+        }
+
+        function toggleNotif() {
+            document.getElementById('notif-popover').classList.toggle('hidden');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        function toggleHighContrast() {
+            document.body.classList.toggle('high-contrast');
+        }
+
+        let fSize = 16;
+        function changeFontSize(d) {
+            fSize += d;
+            document.documentElement.style.fontSize = fSize + 'px';
+        }
+
+        function logout() {
+            location.reload();
+        }
+
+        // --- INICIALIZAÇÃO ---
+        window.onload = () => {
+            changeLanguage('pt'); // Carrega tudo em PT na inicialização
+        };
+
+    </script>
+</body>
+</html>
